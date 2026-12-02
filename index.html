@@ -438,6 +438,7 @@ function vSetup(){
   var c=ui.cdraft||(ui.cdraft=clone(S.config)||{});
   var h='<div class="setup">';
   if(!Object.keys(S.matches).length)h+='<section class="panel" style="border-color:var(--gold)"><h2>Start here</h2><p class="hint">The app is connected but empty. Load the Manch Cup teams, squads and fixtures to begin.</p><div><button class="btn primary" data-act="load-data">Load Manch Cup data</button></div></section>';
+  else h+='<section class="panel"><h2>Official squad list</h2><p class="hint">Replace all teams, squads, jersey numbers, captains and owners with the official list built into this version of the app. Fixtures and scores stay as they are.</p><div class="brow" style="max-width:560px"><button class="btn primary" data-act="load-teams">Update squads</button><button class="btn danger" data-act="load-data">Reload everything (clears scores)</button></div></section>';
   h+='<section class="panel"><h2>Tournament</h2><div class="fgrid"><div class="field"><label for="c-name">Name</label><input id="c-name" data-c="name" value="'+esc(c.name)+'"></div><div class="field"><label for="c-venue">Venue</label><input id="c-venue" data-c="venue" value="'+esc(c.venue)+'"></div><div class="field"><label for="c-half">Minutes per half (final has its own 15)</label><input id="c-half" type="number" min="1" max="60" data-c="halfMins" value="'+esc(c.halfMins||12)+'"></div></div><div><button class="btn primary" data-act="save-config">Save tournament details</button></div></section>';
   var tids=Object.keys(S.teams).sort(function(a,b){return tname(a).localeCompare(tname(b),undefined,{numeric:true})});
   h+='<section class="panel"><h2>Teams and players</h2>';
@@ -735,6 +736,12 @@ document.addEventListener('click',function(ev){
       firebase.auth().signInWithEmailAndPassword(em.trim(),pw).then(function(){closeSheet();toast('Signed in. You can now enter scores.')}).catch(function(e){var c=e&&e.code||'';ui.sheet={kind:'login',busy:false,err:/wrong-password|invalid-credential|user-not-found|invalid-email|invalid-login/.test(c)?'Email or password is wrong. Check with the organiser.':/too-many/.test(c)?'Too many tries. Wait a few minutes and try again.':/network/.test(c)?'No internet connection. Try again when you have signal.':'Couldn\u2019t sign in ('+c+').',email:em};renderSheet()});break;
     case 'logout':firebase.auth().signOut().then(function(){ui.view='fixtures';location.hash='fixtures';toast('Signed out')});break;
     case 'go-setup':location.hash='setup';break;
+    case 'load-teams':
+      var played=Object.keys(S.matches).some(function(k){return (S.matches[k].events||[]).length});
+      confirmBox('Update all 10 squads to the official list in this version of the app?'+(played?' Some matches already have goals or cards recorded: the player names on those may change, so check them afterwards.':' Fixtures and scores are not touched.'),'Update squads',function(){
+        closeSheet();toast('Updating squads\u2026');
+        fs.doc('fest/teams').set(SEED.teams).then(function(){toast('Squads updated.');location.hash='teams'}).catch(function(e){toast(errText(e),8000)});
+      },null);break;
     case 'load-data':
       confirmBox('Load the Manch Cup teams, squads and all 25 fixtures into the app? Use this once, at the start. It replaces anything already there.','Load data',function(){
         closeSheet();toast('Loading\u2026');
